@@ -1,0 +1,8 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.env
+backend/.env
+backend/chroma_amendments/
+backend/chroma_portfolio/
+.DS_Store

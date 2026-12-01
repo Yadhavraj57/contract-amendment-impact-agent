@@ -1,0 +1,12 @@
+﻿fastapi
+uvicorn[standard]
+python-multipart
+docling
+chromadb
+supabase
+google-genai
+groq
+python-docx
+pydantic
+pydantic-settings
+python-dotenv
