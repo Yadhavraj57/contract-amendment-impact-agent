@@ -2,7 +2,9 @@
 __pycache__/
 *.pyc
 .env
-backend/.env
-backend/chroma_amendments/
-backend/chroma_portfolio/
+chroma_db/
+node_modules/
+frontend/dist/
 .DS_Store
+
+backend/chroma_amendments/
