@@ -1,34 +1,48 @@
 ﻿import re
 from pathlib import Path
-from docling.document_converter import DocumentConverter
  
-converter = DocumentConverter()
+def _extract_raw_text(file_path: str) -> str:
+    p = Path(file_path)
+    suffix = p.suffix.lower()
+ 
+    if suffix == ".docx":
+        from docx import Document
+        doc = Document(str(p))
+        lines = [para.text.strip() for para in doc.paragraphs if para.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
+                if row_text:
+                    lines.append(row_text)
+        return "\n".join(lines)
+ 
+    if suffix == ".pdf":
+        from pypdf import PdfReader
+        reader = PdfReader(str(p))
+        return "\n".join((page.extract_text() or "") for page in reader.pages)
+ 
+    return p.read_text(encoding="utf-8", errors="ignore")
  
 def extract_clauses(file_path: str) -> list[dict]:
-    result = converter.convert(str(Path(file_path)))
-    md_text = result.document.export_to_markdown()
- 
-    # Match numbered clause headings or lines like "1.2 ..." or "3.1 ..."
+    text = _extract_raw_text(file_path)
     pattern = re.compile(r"(?m)^(?:#+\s*)?(\d+(?:\.\d+)*)\s+(.+)$")
-    matches = list(pattern.finditer(md_text))
+    matches = list(pattern.finditer(text))
+ 
+    if not matches:
+        return [{"section_number": "0", "section_title": "Full Document", "text": text.strip()}]
  
     clauses = []
-    if not matches:
-        return [{"section_number": "0", "section_title": "Full Document", "text": md_text.strip()}]
- 
     for idx, match in enumerate(matches):
         sec_num = match.group(1).strip()
         first_line = match.group(2).strip()
         start = match.end()
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(md_text)
-        body = md_text[start:end].strip()
- 
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+        body = text[start:end].strip()
         full_text = f"{first_line}\n{body}".strip() if body else first_line
         title = first_line[:60] if len(first_line) <= 60 else first_line[:57] + "..."
- 
         clauses.append({
             "section_number": sec_num,
             "section_title": title,
-            "text": full_text
+            "text": full_text,
         })
     return clauses
